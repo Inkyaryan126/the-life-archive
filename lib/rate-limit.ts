@@ -260,7 +260,7 @@ export async function checkRateLimit(input: {
     }
 
     const row = Array.isArray(data) ? data[0] : data;
-    return { allowed: Boolean(row?.allowed ?? !input.failClosed) };
+    return { allowed: typeof row?.allowed === "boolean" ? row.allowed : !input.failClosed };
   } catch {
     return { allowed: !input.failClosed };
   }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { validateStarterSignup, buildStarterSignupCallback } from "../lib/starter-signup";
 import fs from "node:fs";
+import { checkRateLimit } from "../lib/rate-limit";
 
 assert.deepEqual(validateStarterSignup("  Example@Example.com ", "StrongPass123"), { ok: true, email: "example@example.com", password: "StrongPass123" });
 assert.equal(validateStarterSignup("not-an-email", "StrongPass123").ok, false);
@@ -21,4 +22,15 @@ assert.ok(signup.includes('href="/legacy-question"'));
 assert.ok(fs.readFileSync("app/login/page.tsx", "utf8").includes('href="/signup"'));
 assert.ok(fs.readFileSync("app/page.tsx", "utf8").includes("/signup?source=homepage_hero"));
 assert.ok(action.includes('acquisition_source: "starter_signup"'));
-console.log("Starter signup validation and safety contracts passed");
+async function verifyMissingSecretFailsClosed() {
+  const previous = process.env.RATE_LIMIT_HASH_SECRET;
+  delete process.env.RATE_LIMIT_HASH_SECRET;
+  try {
+    assert.deepEqual(await checkRateLimit({ identifier: "starter-signup-ip:test", limit: 10, windowSeconds: 3600, failClosed: true }), { allowed: false });
+    assert.deepEqual(await checkRateLimit({ identifier: "legacy-existing:test", limit: 10, windowSeconds: 3600 }), { allowed: true });
+  } finally {
+    if (previous !== undefined) process.env.RATE_LIMIT_HASH_SECRET = previous;
+  }
+  console.log("Starter signup validation and safety contracts passed");
+}
+verifyMissingSecretFailsClosed().catch(error => { console.error(error); process.exitCode = 1; });

@@ -65,8 +65,12 @@ async function runTla2HomepageRepositioningTests() {
   assert.ok(pageContent.includes('href="#how-it-works"'), "How It Works link MUST exist");
   assert.ok(pageContent.includes('href="#use-cases"'), "Use Cases link MUST exist");
 
-  // 9. Secondary CTA points to /create intentionally
-  assert.ok(pageContent.includes('href="/create"'), "Secondary CTA MUST point to /create bridge");
+  // 9. Preserve the gift-first CTA; allow direct free personal signup from the hero and header.
+  assert.ok(pageContent.includes('href="/signup?source=homepage_hero"'), "Secondary hero CTA MUST point to direct starter signup");
+  assert.ok(pageContent.includes('href="/signup?source=homepage_header"'), "Header CTA MUST point to direct starter signup");
+  assert.ok(pageContent.includes('destination: "/signup"'), "Signup attribution MUST identify the actual destination");
+  assert.ok(fs.existsSync(path.join(process.cwd(), "app", "signup", "page.tsx")), "Direct signup route MUST exist");
+  assert.ok(fs.existsSync(path.join(process.cwd(), "app", "legacy-question", "page.tsx")), "Legacy Question MUST remain independently accessible");
 
   // 10. Verify /go advertising route infrastructure exists
   const goRoutePath = path.join(process.cwd(), "app", "go", "[slug]", "route.ts");
