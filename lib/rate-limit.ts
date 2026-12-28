@@ -231,10 +231,11 @@ export async function checkRateLimit(input: {
   identifier: string;
   limit: number;
   windowSeconds: number;
+  failClosed?: boolean;
 }): Promise<{ allowed: boolean }> {
   const secret = getHashSecret();
   if (!secret) {
-    return { allowed: true };
+    return { allowed: !input.failClosed };
   }
 
   const rateKey = computeHmac(input.identifier, secret);
@@ -255,12 +256,12 @@ export async function checkRateLimit(input: {
     });
 
     if (error || !data) {
-      return { allowed: true };
+      return { allowed: !input.failClosed };
     }
 
     const row = Array.isArray(data) ? data[0] : data;
-    return { allowed: Boolean(row?.allowed ?? true) };
+    return { allowed: Boolean(row?.allowed ?? !input.failClosed) };
   } catch {
-    return { allowed: true };
+    return { allowed: !input.failClosed };
   }
 }

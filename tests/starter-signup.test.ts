@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import { validateStarterSignup, buildStarterSignupCallback } from "../lib/starter-signup";
+import fs from "node:fs";
+
+assert.deepEqual(validateStarterSignup("  Example@Example.com ", "StrongPass123"), { ok: true, email: "example@example.com", password: "StrongPass123" });
+assert.equal(validateStarterSignup("not-an-email", "StrongPass123").ok, false);
+assert.equal(validateStarterSignup("a@b.com", "short").ok, false);
+assert.equal(validateStarterSignup("a@b.com", "lowercase123").ok, false);
+assert.equal(validateStarterSignup("a@b.com", "A".repeat(129)).ok, false);
+const callback = new URL(buildStarterSignupCallback("https://thelifearchive.vip"));
+assert.equal(callback.origin, "https://thelifearchive.vip");
+assert.equal(callback.pathname, "/auth/callback");
+assert.equal(callback.searchParams.get("next"), "/dashboard?welcome=starter");
+const action = fs.readFileSync("app/signup/actions.ts", "utf8");
+assert.equal((action.match(/failClosed: true/g) ?? []).length, 2);
+assert.ok(action.includes("supabase.auth.signUp"));
+assert.ok(action.includes("supabase.auth.signOut"));
+assert.ok(!action.includes("createArchive("));
+const signup = fs.readFileSync("app/signup/page.tsx", "utf8");
+assert.ok(signup.includes('href="/legacy-question"'));
+assert.ok(fs.readFileSync("app/login/page.tsx", "utf8").includes('href="/signup"'));
+assert.ok(fs.readFileSync("app/page.tsx", "utf8").includes("/signup?source=homepage_hero"));
+assert.ok(action.includes('acquisition_source: "starter_signup"'));
+console.log("Starter signup validation and safety contracts passed");

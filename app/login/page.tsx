@@ -144,10 +144,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <span className="h-px flex-1 bg-archive-gold/14" />
         </div>
         <Link
-          href="/legacy-question"
+          href="/signup"
           className="rounded-full bg-black/70 px-4 py-3 text-center text-sm font-semibold text-archive-ivory transition hover:bg-black focus:outline-none focus:ring-2 focus:ring-archive-gold/70"
         >
-          Create Your Archive
+          Create Your Free Account
         </Link>
       </div>
     </form>
