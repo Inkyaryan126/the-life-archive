@@ -1,23 +1,32 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import type { VisitorMessage } from "@/lib/types";
-import { postVisitorMessageAction, deleteVisitorMessageAction } from "@/app/archive/[slug]/actions";
+import { postVisitorMessageAction, deleteVisitorMessageAction, approveVisitorMemoryAction } from "@/app/archive/[slug]/actions";
 
 type GuestbookProps = {
   archiveSlug: string;
   initialMessages: VisitorMessage[];
   isOwner: boolean;
   archiveMode?: "memorial" | "living";
+  formOnly?: boolean;
+  isPublic?: boolean;
+  approvedIds?: string[];
 };
 
 export function Guestbook({
   archiveSlug,
   initialMessages,
   isOwner,
-  archiveMode = "memorial"
+  archiveMode = "memorial",
+  formOnly = false,
+  isPublic = false,
+  approvedIds = []
 }: GuestbookProps) {
   const [messages, setMessages] = useState<VisitorMessage[]>(initialMessages);
+  const [approved, setApproved] = useState(approvedIds);
+  const [approving, setApproving] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -41,18 +50,11 @@ export function Guestbook({
 
     const result = await postVisitorMessageAction(archiveSlug, formData);
 
-    if (result.error) {
-      setError(result.error);
+    if (result.error || !result.tribute) {
+      setError(result.error || "Your tribute could not be saved. Please try again.");
     } else {
-      setSuccess("Your tribute has been preserved in the guestbook.");
-      const newMessage: VisitorMessage = {
-        id: Math.random().toString(),
-        archiveSlug,
-        name,
-        message,
-        createdAt: new Date().toISOString()
-      };
-      setMessages([newMessage, ...messages]);
+      setSuccess("Your tribute has been preserved. The archive keeper can include it in the memories revealed by scanning the dogtag.");
+      setMessages((previous) => [result.tribute!, ...previous]);
       setName("");
       setMessage("");
     }
@@ -72,13 +74,30 @@ export function Guestbook({
     }
   };
 
+  const handleApprove = async (id: string) => {
+    setApproving(id);
+    try {
+      const result = await approveVisitorMemoryAction(archiveSlug, id);
+      if (result.error) {
+        setError(result.error);
+      } else {
+        setApproved((previous) => [...previous, id]);
+        setSuccess("This tribute is now part of the random memory collection.");
+      }
+    } catch {
+      setError("Could not approve the tribute. Try again.");
+    } finally {
+      setApproving(null);
+    }
+  };
+
   const isMemorialArchive = archiveMode === "memorial";
 
   return (
-    <section className="mt-8 rounded-[2rem] border border-archive-gold/18 bg-white/[0.035] p-6 shadow-luxury sm:p-8">
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.08fr)_400px]">
+    <section id="share-memory" className="scroll-mt-6 mt-8 rounded-[2rem] border border-archive-gold/18 bg-white/[0.035] p-6 shadow-luxury sm:p-8">
+      <div className={formOnly ? "grid gap-4" : "grid gap-8 lg:grid-cols-[minmax(0,1.08fr)_400px]"}>
         {/* Message board */}
-        <div>
+        {!formOnly && <div>
           <p className="text-sm font-semibold uppercase tracking-[0.22em] text-archive-gold">
             {isMemorialArchive ? "GUESTBOOK &amp; TRIBUTES" : "LIVING ARCHIVE"}
           </p>
@@ -91,6 +110,7 @@ export function Guestbook({
               : "This archive is being built while life is still being lived. Add memories, voice notes, lessons, songs, and instructions that can become a lasting legacy when the time comes."}
           </p>
 
+          {isOwner && isMemorialArchive && <p className="mt-4 text-sm text-archive-ivory/70">Approve written tributes below to include them in the dogtag memory rotation. <Link className="text-archive-gold underline" href={`/archive/${archiveSlug}/contributors`}>Invite contributors</Link> to add photos, audio and videos.</p>}
           <div className="mt-8 grid max-h-[500px] gap-4 overflow-y-auto pr-2 scrollbar-thin">
             {isMemorialArchive && messages.length === 0 ? (
               <p className="text-base italic text-archive-ivory/40">
@@ -118,6 +138,11 @@ export function Guestbook({
                     {m.message}
                   </p>
 
+                  {isOwner && isMemorialArchive && (
+                    approved.includes(m.id)
+                      ? <p className="mt-3 text-sm text-archive-gold">In the dogtag memory rotation</p>
+                      : <button type="button" onClick={() => handleApprove(m.id)} disabled={approving !== null} className="mt-3 mr-4 rounded-full border border-archive-gold/50 px-3 py-2 text-sm font-semibold text-archive-gold disabled:opacity-50">{approving === m.id ? "Approving..." : "Approve for memory rotation"}</button>
+                  )}
                   {isOwner && (
                     <button
                       onClick={() => handleDelete(m.id)}
@@ -130,7 +155,7 @@ export function Guestbook({
               ))
             )}
           </div>
-        </div>
+        </div>}
 
         {/* Leave a tribute form */}
         <div className="flex flex-col justify-between rounded-2xl border border-archive-gold/14 bg-archive-obsidian/60 p-6">
@@ -141,11 +166,12 @@ export function Guestbook({
               </h3>
               <p className="mt-1 text-sm leading-6 text-archive-ivory/55">
                 {isMemorialArchive
-                  ? "Share a story, lesson, or simple message of remembrance."
+                  ? "Share a story, lesson, or simple message of remembrance. The archive keeper can approve your story to appear when someone scans a dogtag."
                   : "Add a memory, voice note, song, or practical instruction that can grow into a lasting legacy."}
               </p>
             </div>
 
+            {isMemorialArchive && isPublic && <p className="text-sm leading-6 text-archive-ivory/65">Your name and message will be visible in the public guestbook. Only share memories you are comfortable making public.</p>}
             {error && (
               <p className="rounded-lg border border-archive-clay/20 bg-archive-clay/10 p-3 text-sm text-archive-clay">
                 {error}
@@ -165,6 +191,8 @@ export function Guestbook({
               <input
                 type="text"
                 value={name}
+                maxLength={120}
+                required
                 onChange={(e) => setName(e.target.value)}
                 placeholder={
                   isMemorialArchive
@@ -182,6 +210,8 @@ export function Guestbook({
               </span>
               <textarea
                 value={message}
+                maxLength={4000}
+                required
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder={
                   isMemorialArchive

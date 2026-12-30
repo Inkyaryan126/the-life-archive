@@ -71,10 +71,16 @@ export default async function RandomMemoryPage({
             {archive.personName}
           </p>
           <h1 className="mt-3 font-serif text-4xl leading-tight text-archive-ivory sm:text-5xl">
-            A memory from this life.
+            {archive.memorialMode ? `Remembering ${archive.personName}` : "A memory from this life."}
           </h1>
         </header>
 
+        {archive.memorialMode && (
+          <div className="mb-6 rounded-2xl border border-archive-gold/30 bg-white/[0.035] p-4">
+            <p className="text-sm leading-6 text-archive-ivory/75">Did you know {archive.personName}? Help keep their story alive.</p>
+            <Link href={`/archive/${archive.slug}/share-memory`} className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-archive-gold px-5 py-3 text-sm font-semibold text-archive-obsidian">Share your own memory</Link>
+          </div>
+        )}
         <RandomMemory
           archiveSlug={archive.slug}
           canAddMemory={canAddMemory}

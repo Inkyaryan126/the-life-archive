@@ -213,6 +213,8 @@ export default async function ArchivePage({
               initialMessages={visitorMessages}
               isOwner={isOwner}
               archiveMode="memorial"
+              isPublic={archive.visibility === "public"}
+              approvedIds={memories.filter((memory) => memory.tags.includes("guestbook-tribute")).map((memory) => memory.id)}
             />
           </div>
         ) : null}

@@ -6,7 +6,8 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { StandalonePageHeader } from "@/components/archive-building/StandalonePageHeader";
 import {
   archiveRelationshipLabels,
-  archiveRelationships
+  archiveRelationships,
+  isArchiveRelationshipToOwner
 } from "@/lib/archive-relationships";
 import { exampleArchivePath } from "@/lib/site-config";
 
@@ -14,6 +15,8 @@ type CreateArchivePageProps = {
   searchParams?: Promise<{
     error?: string;
     relationshipToOwner?: string;
+    archiveType?: string;
+    personName?: string;
   }>;
 };
 
@@ -23,14 +26,20 @@ export default async function CreateArchivePage({
   const resolvedSearchParams = await searchParams;
   const account = await getAccountContext();
   const signInRequired = account.isConfigured && !account.user;
-  const requestedRelationship =
-    resolvedSearchParams?.relationshipToOwner === "self" ? "self" : "other";
+  const memorialRequested = resolvedSearchParams?.archiveType === "memorial";
+  const requestedName = typeof resolvedSearchParams?.personName === "string" ? resolvedSearchParams.personName.trim().slice(0, 150) : "";
+  const relationshipParam = resolvedSearchParams?.relationshipToOwner ?? "other";
+  const requestedRelationship = isArchiveRelationshipToOwner(relationshipParam) && !(memorialRequested && relationshipParam === "self")
+    ? relationshipParam : "other";
+  const returnPath = memorialRequested
+    ? "/create?" + new URLSearchParams({ archiveType: "memorial", relationshipToOwner: requestedRelationship, personName: requestedName }).toString()
+    : "/create";
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-archive-obsidian text-archive-ivory">
       <DesignBackdrop />
       <StandalonePageHeader
-        title="Create an Archive"
+        title={memorialRequested ? "Create a Memorial Archive" : "Create an Archive"}
         backHref="/"
         backLabel="Return to Grand Hall"
         signedIn={Boolean(account.user)}
@@ -42,9 +51,9 @@ export default async function CreateArchivePage({
             Create archive
           </p>
           <h1 className="mt-3 font-serif text-4xl leading-tight text-archive-ivory sm:text-5xl">
-            Create an Archive for Yourself or Another Loved One
+            {memorialRequested ? "Remember a Life That Mattered" : "Create an Archive for Yourself or Another Loved One"}
           </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-archive-ivory/72">
+          {memorialRequested ? <p className="mt-5 max-w-2xl text-lg leading-8 text-archive-ivory/72">We are sorry for your loss. Start with their name. You can add their photos, voice, stories and memories whenever you are ready.</p> : <p className="mt-5 max-w-2xl text-lg leading-8 text-archive-ivory/72">
             An archive is a digital collection of someone&apos;s life story.
             It can be your story. It can be your mother&apos;s story. It can be a
             grandparent, spouse, child, friend, veteran, mentor, or someone
@@ -54,10 +63,10 @@ export default async function CreateArchivePage({
             archive can be shared through a private link, QR card, memorial
             keychain, funeral keepsake, or family collection so future
             generations can continue discovering that person&apos;s story.
-          </p>
+          </p>}
         </section>
 
-        <section className="mb-10 rounded-[2rem] border border-archive-gold/18 bg-white/[0.035] p-5 shadow-luxury sm:p-8">
+        {!memorialRequested && <section className="mb-10 rounded-[2rem] border border-archive-gold/18 bg-white/[0.035] p-5 shadow-luxury sm:p-8">
           <p className="text-sm font-semibold uppercase tracking-[0.22em] text-archive-gold">
             What is an Archive?
           </p>
@@ -71,7 +80,7 @@ export default async function CreateArchivePage({
             life lessons, and other meaningful memories that can be preserved
             and shared for future generations.
           </p>
-        </section>
+        </section>}
 
         {signInRequired ? (
           <section className="rounded-[2rem] border border-archive-gold/18 bg-white/[0.035] p-7 text-center shadow-luxury sm:p-10">
@@ -86,7 +95,7 @@ export default async function CreateArchivePage({
               return as the story grows.
             </p>
             <Link
-              href="/login?next=%2Fcreate"
+              href={`/login?next=${encodeURIComponent(returnPath)}`}
               className="mt-6 inline-flex rounded-full bg-archive-gold px-6 py-3 text-base font-semibold text-archive-obsidian shadow-luxury transition hover:bg-archive-champagne"
             >
               Sign In or Create an Account
@@ -110,8 +119,9 @@ export default async function CreateArchivePage({
                 </span>
                 <input
                   name="archiveName"
-                  required
-                  placeholder="Dustin&apos;s Life Archive"
+                  required={!memorialRequested}
+                  defaultValue={memorialRequested && requestedName ? `${requestedName} — In Memory` : undefined}
+                  placeholder={memorialRequested ? "Optional — we can name it for you" : "Dustin’s Life Archive"}
                   className="rounded-lg border border-archive-gold/20 bg-white/[0.04] px-4 py-3 text-archive-ivory outline-none ring-archive-gold/30 transition focus:ring-4"
                 />
               </label>
@@ -123,7 +133,8 @@ export default async function CreateArchivePage({
                 <input
                   name="personName"
                   required
-                  placeholder="Dustin Sigley"
+                  defaultValue={requestedName}
+                  placeholder={memorialRequested ? "Their name" : "Dustin Sigley"}
                   className="rounded-lg border border-archive-gold/20 bg-white/[0.04] px-4 py-3 text-archive-ivory outline-none ring-archive-gold/30 transition focus:ring-4"
                 />
               </label>
@@ -138,7 +149,7 @@ export default async function CreateArchivePage({
                   defaultValue={requestedRelationship}
                   className="rounded-lg border border-archive-gold/20 bg-white/[0.04] px-4 py-3 text-archive-ivory outline-none ring-archive-gold/30 transition focus:ring-4"
                 >
-                  {archiveRelationships.map((value) => (
+                  {archiveRelationships.filter((value) => !memorialRequested || value !== "self").map((value) => (
                     <option key={value} value={value} className="bg-archive-obsidian">
                       {archiveRelationshipLabels[value]}
                     </option>
@@ -148,11 +159,11 @@ export default async function CreateArchivePage({
 
               <label className="grid gap-2">
                 <span className="text-sm font-semibold text-archive-ivory">
-                  Short bio
+                  {memorialRequested ? "A little about them (optional)" : "Short bio"}
                 </span>
                 <textarea
                   name="bio"
-                  required
+                  required={!memorialRequested}
                   rows={5}
                   placeholder="A few warm sentences about their life, personality, and legacy."
                   className="resize-y rounded-lg border border-archive-gold/20 bg-white/[0.04] px-4 py-3 text-archive-ivory outline-none ring-archive-gold/30 transition focus:ring-4"
@@ -209,7 +220,7 @@ export default async function CreateArchivePage({
                 </select>
               </label>
 
-              <fieldset className="grid gap-3 rounded-lg border border-archive-gold/20 bg-white/[0.04] px-4 py-4">
+              {memorialRequested ? <input type="hidden" name="archiveType" value="memorial" /> : <fieldset className="grid gap-3 rounded-lg border border-archive-gold/20 bg-white/[0.04] px-4 py-4">
                 <legend className="text-sm font-semibold text-archive-ivory">
                   Archive type
                 </legend>
@@ -250,7 +261,7 @@ export default async function CreateArchivePage({
                     </span>
                   </span>
                 </label>
-              </fieldset>
+              </fieldset>}
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -258,10 +269,10 @@ export default async function CreateArchivePage({
                 type="submit"
             className="rounded-full bg-archive-gold px-6 py-3 text-base font-semibold text-archive-obsidian shadow-luxury transition hover:bg-archive-champagne"
           >
-            Begin Their Story
+            {memorialRequested ? "Create Their Memorial" : "Begin Their Story"}
           </button>
               <p className="text-sm leading-6 text-archive-ivory/60">
-                Next, you&apos;ll enter their story and add its first chapter.
+                {memorialRequested ? "You can add memories at your own pace. Your memorial starts private unless you choose otherwise." : "Next, you’ll enter their story and add its first chapter."}
               </p>
             </div>
           </form>

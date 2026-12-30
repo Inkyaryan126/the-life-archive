@@ -90,7 +90,7 @@ export default async function HomePage() {
             eventProperties={{ cta_location: "hero", destination: "/create/gift" }}
             className="inline-flex min-h-14 w-full items-center justify-center rounded-full bg-[#c5a059] px-8 text-base font-bold text-[#0a0806] shadow-luxury transition hover:bg-[#d4af37] sm:w-auto"
           >
-            Make Something for Someone &rarr;
+            Make a Gift for Someone &rarr;
           </TrackedLink>
           <TrackedLink
             href="/signup?source=homepage_hero"
@@ -99,6 +99,21 @@ export default async function HomePage() {
             className="inline-flex min-h-14 w-full items-center justify-center rounded-full border border-[#c5a059]/40 bg-white/[0.04] px-8 text-base font-semibold text-[#fdfbf7] backdrop-blur-sm transition hover:border-[#c5a059] hover:bg-white/[0.08] sm:w-auto"
           >
             Create My Free Account
+          </TrackedLink>
+        </div>
+
+        <div className="mx-auto mt-6 max-w-2xl rounded-2xl border border-[#c5a059]/35 bg-white/[0.035] px-5 py-5 text-left sm:flex sm:items-center sm:justify-between sm:gap-5">
+          <div>
+            <h2 className="font-serif text-xl text-[#fdfbf7]">Remember someone who has passed away</h2>
+            <p className="mt-2 text-sm leading-6 text-[#fdfbf7]/70">Preserve their life, photos, voice, and stories in a memorial for the people who love them.</p>
+          </div>
+          <TrackedLink
+            href="/create?archiveType=memorial"
+            eventName="secondary_cta_clicked"
+            eventProperties={{ cta_location: "hero_memorial", destination: "/create?archiveType=memorial" }}
+            className="mt-4 inline-flex min-h-12 shrink-0 items-center justify-center rounded-full border border-[#c5a059]/55 px-5 text-sm font-semibold text-[#c5a059] transition hover:bg-[#c5a059]/10 sm:mt-0"
+          >
+            Create a Memorial Archive &rarr;
           </TrackedLink>
         </div>
 
@@ -390,6 +405,7 @@ export default async function HomePage() {
           >
             Support After a Loss &rarr;
           </Link>
+          <Link href="/create?archiveType=memorial" className="mt-4 block text-sm font-semibold text-[#c5a059] hover:underline">Create a Memorial Archive &rarr;</Link>
         </div>
       </section>
 
@@ -408,7 +424,7 @@ export default async function HomePage() {
             eventProperties={{ cta_location: "bottom_banner", destination: "/create/gift" }}
             className="mt-8 inline-flex min-h-14 items-center justify-center rounded-full bg-[#c5a059] px-8 text-base font-bold text-[#0a0806] shadow-luxury transition hover:bg-[#d4af37]"
           >
-            Make Something for Someone &rarr;
+            Make a Gift for Someone &rarr;
           </TrackedLink>
         </div>
       </section>

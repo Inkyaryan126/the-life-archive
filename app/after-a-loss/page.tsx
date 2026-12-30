@@ -190,8 +190,8 @@ export default function AfterALossPage() {
             <Link className="hover:text-archive-gold focus:outline-none focus:ring-4 focus:ring-archive-gold/30" href="/legacy-question">
               Legacy Question
             </Link>
-            <Link className="hover:text-archive-gold focus:outline-none focus:ring-4 focus:ring-archive-gold/30" href="/create">
-              Create Archive
+            <Link className="hover:text-archive-gold focus:outline-none focus:ring-4 focus:ring-archive-gold/30" href="/create?archiveType=memorial">
+              Create Memorial Archive
             </Link>
           </div>
         </nav>
@@ -221,7 +221,7 @@ export default function AfterALossPage() {
             <ActionLink href={tellUsHref} variant="primary">
               Tell Us About Your Loved One
             </ActionLink>
-            <ActionLink href="/create">Begin a Memorial Archive</ActionLink>
+            <ActionLink href="/create?archiveType=memorial">Begin a Memorial Archive</ActionLink>
           </div>
         </div>
       </header>
@@ -261,7 +261,7 @@ export default function AfterALossPage() {
                 <ActionLink href={tellUsHref} variant="primary">
                   Tell Us About Your Loved One
                 </ActionLink>
-                <ActionLink href="/create">Begin a Memorial Archive</ActionLink>
+                <ActionLink href="/create?archiveType=memorial">Begin a Memorial Archive</ActionLink>
               </div>
             </div>
             <blockquote className="border-l border-archive-gold/45 bg-white/[0.035] p-6 font-serif text-2xl leading-tight text-archive-champagne">
@@ -379,8 +379,8 @@ export default function AfterALossPage() {
           </p>
           <BulletList items={preserveItems} />
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <ActionLink href="/create" variant="primary">
-              Create an Archive
+            <ActionLink href="/create?archiveType=memorial" variant="primary">
+              Create a Memorial Archive
             </ActionLink>
             <ActionLink href="/legacy-question">
               Answer the Legacy Question

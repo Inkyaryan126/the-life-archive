@@ -350,6 +350,8 @@ type CreateArchiveInput = {
 };
 
 type CreateMemoryInput = {
+  // Internal-only deterministic ID for promoting a visitor tribute.
+  sourceTributeId?: string;
   archiveSlug: string;
   title: string;
   type: MemoryType;
@@ -1083,6 +1085,7 @@ export async function createMemory(input: CreateMemoryInput) {
       const { data, error } = await supabase
         .from("memories")
         .insert({
+          ...(input.sourceTributeId ? { id: input.sourceTributeId } : {}),
           archive_id: archive.id,
           title: input.title,
           type: input.type,
@@ -1141,8 +1144,13 @@ export async function createMemory(input: CreateMemoryInput) {
     return null;
   }
 
+  if (input.sourceTributeId) {
+    const existing = store.memories.find((item) => item.id === input.sourceTributeId && item.archiveSlug === input.archiveSlug);
+    if (existing) return existing;
+  }
+
   const memory: Memory = {
-    id: randomUUID(),
+    id: input.sourceTributeId || randomUUID(),
     archiveSlug: input.archiveSlug,
     title: input.title,
     type: input.type,

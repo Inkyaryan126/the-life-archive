@@ -23,7 +23,7 @@ function redirectWithError(message: string): never {
 }
 
 export async function createArchiveAction(formData: FormData) {
-  const archiveName = readRequiredString(formData, "archiveName");
+  const enteredArchiveName = readRequiredString(formData, "archiveName");
   const personName = readRequiredString(formData, "personName");
   const bio = readRequiredString(formData, "bio");
   const profilePhotoUrl = readRequiredString(formData, "profilePhotoUrl");
@@ -37,17 +37,25 @@ export async function createArchiveAction(formData: FormData) {
   const visibility: ArchiveVisibility =
     visibilityValue === "public" ? "public" : "private";
   const memorialMode = archiveType === "memorial";
+  const archiveName = enteredArchiveName || (memorialMode && personName ? `${personName} — In Memory` : "");
+  const fail = (message: string): never => {
+    if (memorialMode) {
+      const params = new URLSearchParams({ archiveType: "memorial", relationshipToOwner: relationshipToOwnerValue, personName, error: message });
+      redirect(`/create?${params.toString()}`);
+    }
+    return redirectWithError(message);
+  };
 
   if (!archiveName) {
-    redirectWithError("Archive name is required.");
+    fail("Archive name is required.");
   }
 
   if (!personName) {
-    redirectWithError("Person name is required.");
+    fail("Person name is required.");
   }
 
-  if (!isArchiveRelationshipToOwner(relationshipToOwnerValue)) {
-    redirectWithError("Please select who this archive is for.");
+  if (!isArchiveRelationshipToOwner(relationshipToOwnerValue) || (memorialMode && relationshipToOwnerValue === "self")) {
+    return fail("Please select who this archive is for.");
   }
 
   if (relationshipToOwnerValue === "self") {
@@ -57,7 +65,7 @@ export async function createArchiveAction(formData: FormData) {
     );
 
     if (hasPersonalArchive) {
-      redirectWithError(
+      fail(
         "Your personal archive already exists. Create another archive for a loved one instead."
       );
     }
@@ -66,7 +74,7 @@ export async function createArchiveAction(formData: FormData) {
   const profilePhotoValidation = validateProfilePhotoUrl(profilePhotoUrl);
 
   if (!profilePhotoValidation.ok) {
-    redirectWithError(profilePhotoValidation.message);
+    return fail(profilePhotoValidation.message);
   }
 
   let archive: Awaited<ReturnType<typeof createArchive>> | null = null;
@@ -83,7 +91,7 @@ export async function createArchiveAction(formData: FormData) {
       relationshipToOwner: relationshipToOwnerValue
     });
   } catch (error) {
-    redirectWithError(
+    fail(
       error instanceof Error
         ? error.message
         : "We couldn't create that archive. Please try again."
@@ -91,7 +99,7 @@ export async function createArchiveAction(formData: FormData) {
   }
 
   if (!archive) {
-    redirectWithError("We couldn't create that archive. Please try again.");
+    return fail("We couldn't create that archive. Please try again.");
   }
 
   revalidatePath("/");

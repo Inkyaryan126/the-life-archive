@@ -94,6 +94,8 @@ export function GiftCreationWizard({
     });
   }, [relationship, occasion]);
 
+  const memorialHref = `/create?${new URLSearchParams({ archiveType: "memorial", relationshipToOwner: step === 1 ? "other" : relationship, personName: personName.trim() }).toString()}`;
+
   const activePrompt = prompts[currentPromptIndex] ?? prompts[0] ?? {
     id: "default",
     promptText: "A story about a moment together you'll never forget.",
@@ -236,6 +238,10 @@ export function GiftCreationWizard({
           >
             Continue &rarr;
           </button>
+          <Link href={memorialHref} className="block rounded-2xl border border-[#c5a059]/35 p-4 text-left hover:bg-white/[0.04]">
+            <span className="block font-serif text-lg text-[#c5a059]">Remember someone who has passed away</span>
+            <span className="mt-1 block text-sm text-[#fdfbf7]/70">Create a memorial archive instead of a gift.</span>
+          </Link>
         </section>
       )}
 
@@ -298,11 +304,15 @@ export function GiftCreationWizard({
               Why are you making this now?
             </h2>
             <p className="mt-2 text-sm text-[#fdfbf7]/65">
-              Select the occasion or reason for this gift.
+              Select the occasion for your gift, or create a memorial if they have passed away.
             </p>
           </div>
 
           <div className="grid gap-3">
+            <Link href={memorialHref} className="rounded-2xl border border-[#c5a059]/50 bg-[#c5a059]/10 p-4 text-left transition hover:bg-[#c5a059]/15">
+              <span className="block font-serif text-lg text-[#fdfbf7]">In Memory of Someone Who Has Passed Away</span>
+              <span className="mt-1 block text-sm leading-6 text-[#fdfbf7]/70">Preserve their life and the memories they left behind, rather than make a gift.</span>
+            </Link>
             {OCCASIONS.map((occ) => (
               <button
                 key={occ.id}
@@ -318,7 +328,7 @@ export function GiftCreationWizard({
                   <span className="font-serif text-lg font-medium">{occ.label}</span>
                 </div>
                 {occasion === occ.id ? (
-                  <span className="font-bold text-[#c5a059]">&check;</span>
+                  <span className="font-bold text-[#c5a059]" aria-label="Selected">✓</span>
                 ) : null}
               </button>
             ))}

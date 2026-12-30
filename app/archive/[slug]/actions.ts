@@ -3,6 +3,9 @@
 import { revalidatePath } from "next/cache";
 import {
   createVisitorMessage,
+  createMemory,
+  getVisitorMessages,
+  getMemoriesByArchiveSlug,
   deleteVisitorMessage,
   getArchiveBySlug,
   updateArchive,
@@ -31,19 +34,62 @@ function parseCropNumber(value: unknown, fallback: number): number {
 }
 
 export async function postVisitorMessageAction(slug: string, formData: FormData) {
-  const name = formData.get("name") as string;
-  const message = formData.get("message") as string;
+  const name = formData.get("name");
+  const message = formData.get("message");
 
-  if (!name?.trim() || !message?.trim()) {
+  if (typeof name !== "string" || typeof message !== "string" || !name.trim() || !message.trim()) {
     return { error: "Name and message are required." };
   }
 
+  if (name.trim().length > 120 || message.trim().length > 4000) {
+    return { error: "Please keep your name under 120 characters and your tribute under 4,000 characters." };
+  }
+
   try {
-    await createVisitorMessage(slug, name, message);
+    const tribute = await createVisitorMessage(slug, name, message);
     revalidatePath(`/archive/${slug}`);
-    return { success: true };
+    return { success: true, tribute };
   } catch (error: any) {
     return { error: error.message || "Failed to post message." };
+  }
+}
+
+// Only an authenticated owner can add a written guestbook tribute to the archive's memory pool.
+export async function approveVisitorMemoryAction(slug: string, messageId: string) {
+  try {
+    const account = await getAccountContext();
+    if (!account.user || !account.archives.some((archive) => archive.slug === slug)) {
+      return { error: "Only the archive owner can approve a tribute." };
+    }
+    const archive = await getArchiveBySlug(slug);
+    if (!archive?.memorialMode) return { error: "This memorial could not be found." };
+    const tribute = (await getVisitorMessages(slug)).find((item) => item.id === messageId);
+    if (!tribute) return { error: "This tribute could not be found." };
+    const alreadyApproved = async () => (await getMemoriesByArchiveSlug(slug))
+      .some((memory) => memory.id === tribute.id && memory.tags.includes("guestbook-tribute"));
+    if (!await alreadyApproved()) {
+      try {
+        const memory = await createMemory({
+          sourceTributeId: tribute.id,
+          archiveSlug: slug,
+          title: `Remembered by ${tribute.name}`,
+          type: "journal",
+          content: tribute.message,
+          date: tribute.createdAt.slice(0, 10),
+          tags: ["guestbook-tribute"]
+        });
+        if (!memory) return { error: "This tribute could not be saved." };
+      } catch (error) {
+        // A concurrent/retried approval uses the same primary key, never a second copy.
+        if (!await alreadyApproved()) throw error;
+      }
+    }
+    revalidatePath(`/archive/${slug}`);
+    revalidatePath(`/archive/${slug}/memories`);
+    revalidatePath(`/archive/${slug}/random`);
+    return { success: true };
+  } catch {
+    return { error: "The tribute could not be approved. Please try again." };
   }
 }
 
