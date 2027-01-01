@@ -65,7 +65,11 @@ export async function submitPublicMemoryAction(slug: string, formData: FormData)
       return { error: "This memorial is not open for public memories." };
     }
     if (process.env.USE_SUPABASE === "true") {
-      const ip = extractClientIp(new Headers(await headers()));
+      const requestHeaders = await headers();
+      const ip = extractClientIp(new Headers({
+        "x-forwarded-for": requestHeaders.get("x-forwarded-for") || "",
+        "x-real-ip": requestHeaders.get("x-real-ip") || ""
+      }));
       const limit = await checkRateLimit({
         identifier: `public-memorial-memory:${ip}`, limit: 6, windowSeconds: 600, failClosed: true
       });
