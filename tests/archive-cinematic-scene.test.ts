@@ -98,7 +98,9 @@ async function runTests() {
   assert.match(sceneContent, /-translate-x-1\/2/);
   assert.doesNotMatch(sceneContent, /max-w-\[96rem\]/);
   assert.match(sceneContent, /chapters\.length/);
-  assert.match(sceneContent, /Visitors/);
+  assert.match(sceneContent, /Page views/);
+  assert.match(sceneContent, /Share a Memory/);
+  assert.match(sceneContent, /\/share-memory/);
   assert.match(sceneContent, /formatArchiveStat\(normalizedVisitorCount\)/);
   assert.match(sceneContent, /\/archive\/\$\{archive\.slug\}\/random/);
   assert.match(sceneContent, /isOwner \?/);
@@ -120,6 +122,10 @@ async function runTests() {
   assert.match(bookSpreadContent, /getArchiveTocPageItems/);
   assert.match(bookSpreadContent, /setTocPageIndex/);
   assert.match(bookSpreadContent, /bg-transparent/);
+  assert.match(bookSpreadContent, /bg-\[#f3dfb6\]/);
+  assert.match(bookSpreadContent, /text-base leading-7/);
+  assert.match(bookSpreadContent, /mobile \? biography/);
+  assert.doesNotMatch(bookSpreadContent, /min-h-\[24rem\]|min-h-\[28rem\]/);
   assert.doesNotMatch(bookSpreadContent, /bg-\[#d8bd83\]|radial-gradient\(circle_at_34%_18%|WebkitLineClamp|line-clamp/);
   assert.doesNotMatch(bookSpreadContent, /HTMLFlipBook|pageFlip|flipNext|flipPrev/);
   assert.doesNotMatch(packageContent, /react-pageflip/);

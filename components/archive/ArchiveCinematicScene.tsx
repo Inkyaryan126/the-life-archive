@@ -133,8 +133,8 @@ export function ArchiveCinematicScene({
                   <dd>{chapters.length}</dd>
                 </div>
                 <div className="border-l border-archive-gold/45 pl-3">
-                  <dt className="text-archive-gold">Visitors</dt>
-                  <dd title={`${normalizedVisitorCount.toLocaleString("en-US")} visitors`}>
+                  <dt className="text-archive-gold">Page views</dt>
+                  <dd title={`${normalizedVisitorCount.toLocaleString("en-US")} page views`}>
                     {formatArchiveStat(normalizedVisitorCount)}
                   </dd>
                 </div>
@@ -213,11 +213,19 @@ export function ArchiveCinematicScene({
                 <span aria-hidden="true">|</span>
                 <span>{chapters.length} Memories</span>
                 <span aria-hidden="true">|</span>
-                <span title={`${normalizedVisitorCount.toLocaleString("en-US")} visitors`}>
-                  {formatArchiveStat(normalizedVisitorCount)} Visitors
+                <span title={`${normalizedVisitorCount.toLocaleString("en-US")} page views`}>
+                  {formatArchiveStat(normalizedVisitorCount)} Page views
                 </span>
               </div>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
+                {!isLivingArchive && archive.visibility === "public" ? (
+                  <Link
+                    href={`/archive/${archive.slug}/share-memory`}
+                    className="w-full rounded-full bg-archive-gold px-5 py-3 text-center text-base font-bold text-archive-obsidian shadow-[0_0_20px_rgba(201,162,76,0.22)] transition hover:bg-archive-champagne"
+                  >
+                    Share a Memory
+                  </Link>
+                ) : null}
                 <Link
                   href={`/archive/${archive.slug}/memories`}
                   className="rounded-full bg-archive-gold px-5 py-2.5 text-sm font-bold text-archive-obsidian"
