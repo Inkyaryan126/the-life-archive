@@ -1190,7 +1190,7 @@ export async function deleteMemoryForOwner(input: {
 
     const { data: archive, error: archiveError } = await supabase
       .from("archives")
-      .select("id, slug, owner_id")
+      .select("id, slug, owner_id, profile_photo_path")
       .eq("slug", input.archiveSlug)
       .maybeSingle();
 
@@ -1254,7 +1254,7 @@ export async function deleteMemoryForOwner(input: {
       throw new Error("We could not delete this memory.");
     }
 
-    if (memory.photo_path) {
+    if (memory.photo_path && memory.photo_path !== archive.profile_photo_path) {
       const storageCleanupSucceeded = await deleteStorageObject(
         memory.photo_path
       );
@@ -1331,6 +1331,66 @@ export async function getVisitorMessages(archiveSlug: string): Promise<VisitorMe
     store.visitorMessages = [];
   }
   return store.visitorMessages.filter((m) => m.archiveSlug === archiveSlug);
+}
+
+
+// Public memorial contributions are real memories, not guestbook entries.
+// Only this server-side operation can create an anonymous memorial memory.
+export async function createPublicMemorialMemory(input: {
+  archiveSlug: string;
+  name: string;
+  content: string;
+  photo?: File | null;
+}): Promise<Memory> {
+  const name = input.name.trim();
+  const content = input.content.trim();
+  const photo = input.photo && input.photo.size > 0 ? input.photo : null;
+  if (!name || name.length > 120 || content.length > 4000 || (!content && !photo)) {
+    throw new Error("Provide your name and a written memory or photo.");
+  }
+  if (photo) {
+    if (photo.size > 3 * 1024 * 1024) throw new Error("Please choose a photo under 3 MB.");
+    validateImageUpload(photo, "Memory photo");
+  }
+
+  const title = `Remembered by ${name}`;
+  const id = randomUUID();
+  const date = new Date().toISOString().slice(0, 10);
+  const tags = ["visitor-memory"];
+  if (useSupabase) {
+    const { createAdminClient } = require("./supabase/admin");
+    const admin = createAdminClient();
+    // Never trust an archive ID, visibility, memory type or author from the visitor.
+    const { data: archive, error: archiveError } = await admin.from("archives")
+      .select("id").eq("slug", input.archiveSlug)
+      .eq("visibility", "public").eq("memorial_mode", true).eq("is_demo", false).maybeSingle();
+    if (archiveError || !archive) throw new Error("This memorial is not open for public memories.");
+    let photoPath: string | null = null;
+    try {
+      if (photo) photoPath = await uploadMemoryPhoto(archive.id, id, photo);
+      const { data: row, error } = await admin.from("memories").insert({
+        id, archive_id: archive.id, title, type: photo ? "photo" : "journal",
+        content, photo_path: photoPath, media_url: null, memory_date: date,
+        tags, created_by: null
+      }).select().single();
+      if (error || !row) throw error || new Error("Memory could not be saved.");
+      return mapMemoryRowWithResolvedMedia(row as MemoryRow, input.archiveSlug);
+    } catch (error) {
+      if (photoPath) await deleteStorageObject(photoPath);
+      throw error;
+    }
+  }
+
+  const store = await readStore();
+  const archive = store.archives.find((item) => item.slug === input.archiveSlug);
+  if (!archive || archive.visibility !== "public" || !archive.memorialMode) {
+    throw new Error("This memorial is not open for public memories.");
+  }
+  if (photo) throw new Error("Photo uploads require configured storage.");
+  const memory: Memory = { id, archiveSlug: archive.slug, type: "journal", title, content, date, tags };
+  store.memories.unshift(memory);
+  await writeStore(store);
+  return memory;
 }
 
 export async function createVisitorMessage(

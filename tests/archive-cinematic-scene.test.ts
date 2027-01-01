@@ -100,6 +100,8 @@ async function runTests() {
   assert.match(sceneContent, /chapters\.length/);
   assert.match(sceneContent, /Page views/);
   assert.match(sceneContent, /Share a Memory/);
+  assert.doesNotMatch(sceneContent, /shortDescription|\{chapters\.length\} Chapters/);
+  assert.equal((sceneContent.match(/biography=\{archive\.bio\}/g) || []).length, 2);
   assert.match(sceneContent, /\/share-memory/);
   assert.match(sceneContent, /formatArchiveStat\(normalizedVisitorCount\)/);
   assert.match(sceneContent, /\/archive\/\$\{archive\.slug\}\/random/);

@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { checkRateLimit, extractClientIp } from "@/lib/rate-limit";
 import {
-  createVisitorMessage,
+  createPublicMemorialMemory,
   createMemory,
   getVisitorMessages,
   getMemoriesByArchiveSlug,
@@ -33,24 +35,49 @@ function parseCropNumber(value: unknown, fallback: number): number {
   return parsed;
 }
 
-export async function postVisitorMessageAction(slug: string, formData: FormData) {
+// Retire the visitor-message write route; old guestbook data is retained.
+export async function postVisitorMessageAction(_slug: string, _formData: FormData): Promise<{ error: string; tribute?: import("@/lib/types").VisitorMessage }> {
+  return { error: "Please use Share a Memory to add directly to this archive." };
+}
+
+export async function submitPublicMemoryAction(slug: string, formData: FormData): Promise<{ success: true; memoryId: string } | { error: string }> {
   const name = formData.get("name");
-  const message = formData.get("message");
-
-  if (typeof name !== "string" || typeof message !== "string" || !name.trim() || !message.trim()) {
-    return { error: "Name and message are required." };
+  const content = formData.get("memory");
+  const candidate = formData.get("photo");
+  const photo = candidate && typeof candidate === "object" && "size" in candidate && candidate.size > 0
+    ? candidate as File : null;
+  if (typeof name !== "string" || typeof content !== "string" || !name.trim() ||
+      name.trim().length > 120 || content.trim().length > 4000 || (!content.trim() && !photo)) {
+    return { error: "Enter your name and a written memory or add a photo." };
   }
-
-  if (name.trim().length > 120 || message.trim().length > 4000) {
-    return { error: "Please keep your name under 120 characters and your tribute under 4,000 characters." };
+  if (photo) {
+    try {
+      if (photo.size > 3 * 1024 * 1024) return { error: "Please choose a photo under 3 MB." };
+      validateImageUpload(photo, "Memory photo");
+    } catch {
+      return { error: "Please choose a supported JPG, PNG, WebP, GIF, or AVIF photo." };
+    }
   }
-
+  if (!/^[a-z0-9][a-z0-9-]*$/i.test(slug)) return { error: "Memorial not found." };
   try {
-    const tribute = await createVisitorMessage(slug, name, message);
+    const archive = await getArchiveBySlug(slug);
+    if (!archive?.memorialMode || archive.visibility !== "public") {
+      return { error: "This memorial is not open for public memories." };
+    }
+    if (process.env.USE_SUPABASE === "true") {
+      const ip = extractClientIp(new Headers(await headers()));
+      const limit = await checkRateLimit({
+        identifier: `public-memorial-memory:${ip}`, limit: 6, windowSeconds: 600, failClosed: true
+      });
+      if (!limit.allowed) return { error: "Please wait a few minutes before sharing another memory." };
+    }
+    const memory = await createPublicMemorialMemory({ archiveSlug: slug, name, content, photo });
     revalidatePath(`/archive/${slug}`);
-    return { success: true, tribute };
-  } catch (error: any) {
-    return { error: error.message || "Failed to post message." };
+    revalidatePath(`/archive/${slug}/memories`);
+    revalidatePath(`/archive/${slug}/random`);
+    return { success: true, memoryId: memory.id };
+  } catch {
+    return { error: "We couldn't save your memory. Please try again." };
   }
 }
 

@@ -10,10 +10,8 @@ import {
 import { getAccountContext } from "@/lib/account";
 import {
   getArchiveBySlug,
-  getMemoriesByArchiveSlug,
-  getVisitorMessages
+  getMemoriesByArchiveSlug
 } from "@/lib/archive-data";
-import { Guestbook } from "@/components/Guestbook";
 import {
   generateQrSvg,
   getRandomMemoryUrl,
@@ -50,9 +48,8 @@ export default async function ArchivePage({
     notFound();
   }
 
-  const [memories, visitorMessages, archiveVisitorCount, requestHeaders] = await Promise.all([
+  const [memories, archiveVisitorCount, requestHeaders] = await Promise.all([
     getMemoriesByArchiveSlug(slug),
-    getVisitorMessages(slug),
     getArchiveVisitorCount(slug),
     headers()
   ]);
@@ -204,20 +201,6 @@ export default async function ArchivePage({
             )}
           </div>
         </section>
-
-        {/* 5. GUESTBOOK / TRIBUTES (For Memorial Archives) */}
-        {isMemorialArchive ? (
-          <div className="mt-16 border-t border-archive-gold/15 pt-16">
-            <Guestbook
-              archiveSlug={archive.slug}
-              initialMessages={visitorMessages}
-              isOwner={isOwner}
-              archiveMode="memorial"
-              isPublic={archive.visibility === "public"}
-              approvedIds={memories.filter((memory) => memory.tags.includes("guestbook-tribute")).map((memory) => memory.id)}
-            />
-          </div>
-        ) : null}
 
         {/* 6. KEEPSAKE PROMOTION SECTION (Moved lower down, secondary) */}
         <section className="mt-20 border-t border-archive-gold/15 pt-16 pb-12">

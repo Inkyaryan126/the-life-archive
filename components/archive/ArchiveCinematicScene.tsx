@@ -9,7 +9,6 @@ import {
   archiveSceneZones,
   getSceneZoneStyle
 } from "./archiveSceneLayout";
-import { trimArchiveText } from "./archiveBookModel";
 
 const mainArchiveImage = "/images/archive/main-archive.png";
 const mobileArchiveImage = "/images/archive/mobile-main-archive.png";
@@ -41,7 +40,6 @@ export function ArchiveCinematicScene({
   visitorCount,
   shareAction
 }: ArchiveCinematicSceneProps) {
-  const shortDescription = trimArchiveText(archive.bio, 190);
   const normalizedVisitorCount = Math.max(0, visitorCount ?? 0);
 
   return (
@@ -57,14 +55,12 @@ export function ArchiveCinematicScene({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {isLivingArchive ? (
-              <Link
-                href={`/archive/${archive.slug}/add-memory`}
-                className="rounded-full bg-archive-gold px-4 py-2 font-bold text-archive-obsidian transition hover:bg-archive-champagne"
-              >
-                Add Chapter
-              </Link>
-            ) : null}
+            <Link
+              href={`/archive/${archive.slug}/add-memory`}
+              className="rounded-full bg-archive-gold px-4 py-2 font-bold text-archive-obsidian transition hover:bg-archive-champagne"
+            >
+              Add Memory
+            </Link>
             <Link
               href={`/archive/${archive.slug}/legacy-instructions`}
               className="rounded-full border border-archive-gold/25 px-4 py-2 font-semibold text-archive-ivory transition hover:border-archive-gold hover:text-archive-gold"
@@ -120,14 +116,7 @@ export function ArchiveCinematicScene({
               <p className="mt-3 font-serif text-[clamp(1rem,1.45vw,1.45rem)] italic text-archive-champagne">
                 {archive.archiveName}
               </p>
-              <p className="mt-4 max-w-[34rem] text-[clamp(0.82rem,1vw,1rem)] leading-relaxed text-archive-ivory/72">
-                {shortDescription}
-              </p>
               <dl className="mt-5 flex flex-wrap gap-3 text-[clamp(0.68rem,0.86vw,0.82rem)] uppercase tracking-[0.14em] text-archive-ivory/72">
-                <div className="border-l border-archive-gold/45 pl-3">
-                  <dt className="text-archive-gold">Chapters</dt>
-                  <dd>{chapters.length}</dd>
-                </div>
                 <div className="border-l border-archive-gold/45 pl-3">
                   <dt className="text-archive-gold">Memories</dt>
                   <dd>{chapters.length}</dd>
@@ -140,6 +129,9 @@ export function ArchiveCinematicScene({
                 </div>
               </dl>
               <div className="mt-6 flex flex-wrap items-center gap-3">
+                {!isLivingArchive && archive.visibility === "public" ? (
+                  <Link href={`/archive/${archive.slug}/share-memory`} className="rounded-full bg-archive-gold px-5 py-2.5 text-sm font-bold text-archive-obsidian transition hover:bg-archive-champagne">Share a Memory</Link>
+                ) : null}
                 <Link
                   href={`/archive/${archive.slug}/memories`}
                   className="rounded-full bg-archive-gold px-5 py-2.5 text-sm font-bold text-archive-obsidian shadow-[0_0_28px_rgba(201,162,76,0.22)] transition hover:bg-archive-champagne"
@@ -205,12 +197,7 @@ export function ArchiveCinematicScene({
               <p className="mt-2 font-serif text-lg italic text-archive-champagne">
                 {archive.archiveName}
               </p>
-              <p className="mt-4 text-sm leading-6 text-archive-ivory/72">
-                {shortDescription}
-              </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2 text-xs uppercase tracking-[0.15em] text-archive-ivory/72">
-                <span>{chapters.length} Chapters</span>
-                <span aria-hidden="true">|</span>
                 <span>{chapters.length} Memories</span>
                 <span aria-hidden="true">|</span>
                 <span title={`${normalizedVisitorCount.toLocaleString("en-US")} page views`}>

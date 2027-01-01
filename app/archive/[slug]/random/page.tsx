@@ -75,10 +75,10 @@ export default async function RandomMemoryPage({
           </h1>
         </header>
 
-        {archive.memorialMode && (
+        {archive.memorialMode && archive.visibility === "public" && (
           <div className="mb-6 rounded-2xl border border-archive-gold/30 bg-white/[0.035] p-4">
             <p className="text-sm leading-6 text-archive-ivory/75">Did you know {archive.personName}? Help keep their story alive.</p>
-            <Link href={`/archive/${archive.slug}/share-memory`} className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-archive-gold px-5 py-3 text-sm font-semibold text-archive-obsidian">Share your own memory</Link>
+            <Link href={`/archive/${archive.slug}/share-memory`} className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-archive-gold px-5 py-3 text-sm font-semibold text-archive-obsidian">Share a Memory</Link>
           </div>
         )}
         <RandomMemory
